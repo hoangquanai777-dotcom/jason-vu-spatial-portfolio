@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { headers } from "next/headers";
+import { SiteMotion } from "./components/SiteMotion";
 import "./globals.css";
 
 export async function generateMetadata(): Promise<Metadata> {
@@ -58,7 +59,10 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en">
-      <body>{children}</body>
+      <body>
+        <SiteMotion />
+        {children}
+      </body>
     </html>
   );
 }

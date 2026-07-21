@@ -982,3 +982,118 @@ a {
     aspect-ratio: 4 / 3;
   }
 }
+
+.site-page-transition {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  pointer-events: none;
+  background: #ecebe4;
+  transform: translateY(101%);
+  transition: transform 300ms cubic-bezier(0.76, 0, 0.24, 1);
+}
+
+html.page-is-leaving .site-page-transition {
+  transform: translateY(0);
+}
+
+html.motion-ready body > .portfolio-page,
+html.motion-ready body > .collection-page,
+html.motion-ready body > .project-detail-page {
+  animation: site-page-enter 650ms var(--ease-out) both;
+}
+
+html.motion-ready [data-reveal] {
+  opacity: 0;
+  transform: translateY(2.2rem);
+  transition:
+    opacity 720ms var(--ease-out),
+    transform 850ms var(--ease-out);
+}
+
+html.motion-ready [data-reveal].is-visible {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+html.motion-ready .project-grid .project-card:nth-child(2n) {
+  transition-delay: 90ms;
+}
+
+html.motion-ready .project-gallery figure:nth-child(2n) {
+  transition-delay: 70ms;
+}
+
+html.motion-ready .collection-hero__background {
+  transform: translate3d(0, calc(var(--motion-scroll, 0) * 0.055px), 0) scale(1.06);
+  will-change: transform;
+}
+
+html.motion-ready .project-detail-cover img {
+  transform: translate3d(0, calc(var(--motion-scroll, 0) * 0.016px), 0) scale(1.045);
+  will-change: transform;
+}
+
+.nav-button:active,
+.collection-actions a:active,
+.social-link:active,
+.next-project-link a:active,
+.project-detail-nav a:active {
+  transform: translateY(1px) scale(0.965);
+  transition-duration: 80ms;
+}
+
+.project-card:active .project-card__image {
+  transform: scale(0.985);
+  transition: transform 90ms ease;
+}
+
+.collection-scroll i {
+  animation: scroll-cue 1.7s ease-in-out infinite;
+}
+
+@keyframes site-page-enter {
+  from {
+    opacity: 0;
+    transform: translateY(0.7rem);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@keyframes scroll-cue {
+  0%,
+  100% {
+    transform: translateY(0) rotate(45deg);
+  }
+  50% {
+    transform: translateY(0.45rem) rotate(45deg);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .site-page-transition {
+    display: none;
+  }
+
+  html.motion-ready body > .portfolio-page,
+  html.motion-ready body > .collection-page,
+  html.motion-ready body > .project-detail-page,
+  .collection-scroll i {
+    animation: none;
+  }
+
+  html.motion-ready [data-reveal],
+  html.motion-ready [data-reveal].is-visible {
+    opacity: 1;
+    transform: none;
+    transition: none;
+  }
+
+  html.motion-ready .collection-hero__background,
+  html.motion-ready .project-detail-cover img {
+    transform: none;
+  }
+}

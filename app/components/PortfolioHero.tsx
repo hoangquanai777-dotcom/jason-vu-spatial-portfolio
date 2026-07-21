@@ -180,7 +180,7 @@ export function PortfolioCollection({
       </header>
 
       <section className="project-index" id="projects" aria-labelledby="project-index-title">
-        <div className="project-index__heading">
+        <div className="project-index__heading" data-reveal>
           <p>{page.eyebrow ?? "Selected work"}</p>
           <h2 id="project-index-title">Projects</h2>
           <span>{String(page.projects.length).padStart(2, "0")}</span>
@@ -195,6 +195,7 @@ export function PortfolioCollection({
                   className="project-card"
                   href={`/${page.slug}/${project.slug}`}
                   key={project.slug}
+                  data-reveal
                 >
                   <div className="project-card__image">
                     {cover ? (
@@ -245,20 +246,20 @@ export function PortfolioProjectDetail({
 
   return (
     <main className="project-detail-page">
-      <header className="project-detail-nav">
+      <header className="project-detail-nav" data-reveal>
         <a href="/">{site.mark}</a>
         <a href={`/${collection.slug}`}>← {collection.eyebrow ?? "Projects"}</a>
       </header>
 
       <section className="project-detail-hero">
-        <div className="project-detail-hero__meta">
+        <div className="project-detail-hero__meta" data-reveal>
           <p>{project.year ?? collection.eyebrow ?? "Selected project"}</p>
           <h1>{project.title}</h1>
           {project.subtitle ? <h2>{project.subtitle}</h2> : null}
           {project.description ? <p>{project.description}</p> : null}
         </div>
         {cover ? (
-          <div className="project-detail-cover">
+          <div className="project-detail-cover" data-reveal>
             <img
               src={cover}
               alt={project.images[0]?.alt || `${project.title} cover`}
@@ -271,7 +272,7 @@ export function PortfolioProjectDetail({
       {project.images.length ? (
         <section className="project-gallery" aria-label={`${project.title} image gallery`}>
           {project.images.map((image, index) => (
-            <figure key={`${image.url}-${index}`}>
+            <figure key={`${image.url}-${index}`} data-reveal>
               <img src={image.url} alt={image.alt} loading={index > 1 ? "lazy" : undefined} />
               {image.caption ? <figcaption>{image.caption}</figcaption> : null}
             </figure>
@@ -283,7 +284,7 @@ export function PortfolioProjectDetail({
         </section>
       )}
 
-      <div className="next-project-link">
+      <div className="next-project-link" data-reveal>
         <a href={`/${collection.slug}`}>← Back to all {collection.eyebrow ?? "projects"}</a>
       </div>
       <CollectionFooter site={site} showSocials={collection.showSocials} />
@@ -293,7 +294,7 @@ export function PortfolioProjectDetail({
 
 function CollectionFooter({ site, showSocials }: { site: SiteConfig; showSocials: boolean }) {
   return (
-    <footer className="collection-footer">
+    <footer className="collection-footer" data-reveal>
       <a href="/">{site.mark}</a>
       {showSocials ? (
         <nav aria-label="Social links">
