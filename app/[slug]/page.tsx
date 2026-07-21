@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
-import { PortfolioHero } from "../components/PortfolioHero";
+import { PortfolioCollection } from "../components/PortfolioHero";
 import { siteConfig } from "../site-config";
 import { getSiteContent } from "../../lib/cms-storage";
 
@@ -38,5 +38,5 @@ export default async function ProjectPage({ params }: PageProps) {
     notFound();
   }
 
-  return <PortfolioHero page={page} site={site} />;
+  return <PortfolioCollection page={page} site={site} />;
 }

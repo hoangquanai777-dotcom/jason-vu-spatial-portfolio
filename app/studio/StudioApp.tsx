@@ -4,6 +4,8 @@ import { useMemo, useState } from "react";
 import type {
   NavigationButton,
   PortfolioPage,
+  PortfolioProject,
+  ProjectImage,
   SiteConfig,
   SocialLink,
 } from "../site-config";
@@ -125,7 +127,7 @@ export function StudioApp({
 
   function deleteProject() {
     const project = config.pages[selectedProject];
-    if (!project || !window.confirm(`Xóa project “${project.titleLines.join(" ")}”?`)) {
+    if (!project || !window.confirm(`Xóa cả nhóm “${project.titleLines.join(" ")}” và mọi project bên trong?`)) {
       return;
     }
     const pages = config.pages.filter((_, index) => index !== selectedProject);
@@ -176,7 +178,7 @@ export function StudioApp({
             onClick={() => setSection("projects")}
             type="button"
           >
-            <span>02</span> Projects
+            <span>02</span> Nhóm & projects
             <small>{config.pages.length}</small>
           </button>
           <button
@@ -227,6 +229,10 @@ export function StudioApp({
               onChange={(home) => changeConfig({ ...config, home })}
               onUpload={uploadImage}
               uploading={uploading}
+              linkOptions={config.pages.map((page) => ({
+                label: page.eyebrow || page.titleLines.join(" "),
+                href: `/${page.slug}`,
+              }))}
               isHome
             />
           </>
@@ -235,16 +241,16 @@ export function StudioApp({
         {section === "projects" ? (
           <>
             <EditorHeading
-              kicker="Pages & jobs"
-              title="Projects"
-              description="Tạo trang mới, nhân bản một project cũ hoặc đổi nội dung từng trang."
+              kicker="Collections & projects"
+              title="Nhóm nội dung"
+              description="Mỗi nhóm được nối với một nút ở trang chủ và có thể chứa nhiều project, mỗi project có gallery ảnh riêng."
               action={
                 <button className="studio-button studio-button--primary" onClick={addProject}>
-                  + Project mới
+                  + Nhóm mới
                 </button>
               }
             />
-            <div className="project-tabs" role="tablist" aria-label="Projects">
+            <div className="project-tabs" role="tablist" aria-label="Nhóm nội dung">
               {config.pages.map((project, index) => (
                 <button
                   type="button"
@@ -262,9 +268,9 @@ export function StudioApp({
             {config.pages[selectedProject] ? (
               <>
                 <div className="project-actions">
-                  <button type="button" onClick={duplicateProject}>Nhân bản</button>
+                  <button type="button" onClick={duplicateProject}>Nhân bản nhóm</button>
                   <button className="is-danger" type="button" onClick={deleteProject}>
-                    Xóa project
+                    Xóa nhóm
                   </button>
                 </div>
                 <PageEditor
@@ -278,11 +284,22 @@ export function StudioApp({
                   onUpload={uploadImage}
                   uploading={uploading}
                 />
+                <CollectionProjectsEditor
+                  page={config.pages[selectedProject]}
+                  onChange={(page) => {
+                    const pages = config.pages.map((item, index) =>
+                      index === selectedProject ? page : item,
+                    );
+                    changeConfig({ ...config, pages });
+                  }}
+                  onUpload={uploadImage}
+                  uploading={uploading}
+                />
               </>
             ) : (
               <div className="studio-empty">
-                <h2>Chưa có project</h2>
-                <p>Bấm “Project mới” để tạo trang đầu tiên.</p>
+                <h2>Chưa có nhóm nội dung</h2>
+                <p>Bấm “Nhóm mới” để tạo nhóm đầu tiên.</p>
               </div>
             )}
           </>
@@ -320,12 +337,14 @@ function PageEditor({
   onChange,
   onUpload,
   uploading,
+  linkOptions,
   isHome = false,
 }: {
   page: PortfolioPage;
   onChange: (page: PortfolioPage) => void;
   onUpload: (file: File) => Promise<string>;
   uploading: boolean;
+  linkOptions?: { label: string; href: string }[];
   isHome?: boolean;
 }) {
   return (
@@ -495,17 +514,317 @@ function PageEditor({
         </details>
       </EditorCard>
 
-      <ButtonEditor buttons={page.buttons} onChange={(buttons) => onChange({ ...page, buttons })} />
+      <ButtonEditor
+        buttons={page.buttons}
+        onChange={(buttons) => onChange({ ...page, buttons })}
+        linkOptions={linkOptions}
+      />
     </>
+  );
+}
+
+function CollectionProjectsEditor({
+  page,
+  onChange,
+  onUpload,
+  uploading,
+}: {
+  page: PortfolioPage;
+  onChange: (page: PortfolioPage) => void;
+  onUpload: (file: File) => Promise<string>;
+  uploading: boolean;
+}) {
+  const projects = page.projects;
+
+  function patchProject(index: number, project: PortfolioProject) {
+    onChange({
+      ...page,
+      projects: projects.map((item, itemIndex) => (itemIndex === index ? project : item)),
+    });
+  }
+
+  function addProject() {
+    const project = createPortfolioProject(projects.length + 1);
+    project.slug = uniqueProjectSlug(project.slug, projects);
+    onChange({ ...page, projects: [...projects, project] });
+  }
+
+  function duplicateProject(index: number) {
+    const source = projects[index];
+    const copy = structuredClone(source);
+    copy.title = `${source.title} / Copy`;
+    copy.slug = uniqueProjectSlug(`${source.slug}-copy`, projects);
+    onChange({ ...page, projects: [...projects, copy] });
+  }
+
+  async function uploadCover(index: number, file: File) {
+    const image = await onUpload(file);
+    patchProject(index, { ...projects[index], coverImage: image });
+  }
+
+  async function uploadGallery(index: number, files: FileList) {
+    const project = projects[index];
+    const nextImages: ProjectImage[] = [...project.images];
+    for (const file of Array.from(files)) {
+      const url = await onUpload(file);
+      nextImages.push({
+        url,
+        alt: project.title || file.name.replace(/\.[^.]+$/, ""),
+        caption: "",
+      });
+    }
+    patchProject(index, {
+      ...project,
+      coverImage: project.coverImage || nextImages[0]?.url,
+      images: nextImages,
+    });
+  }
+
+  return (
+    <EditorCard
+      title={`Projects trong nhóm (${projects.length})`}
+      action={<button className="card-action" type="button" onClick={addProject}>+ Thêm project</button>}
+    >
+      {projects.length ? (
+        <div className="collection-project-list">
+          {projects.map((project, index) => {
+            const cover = project.coverImage || project.images[0]?.url;
+            return (
+              <details className="collection-project-editor" key={`${project.slug}-${index}`} open={index === 0}>
+                <summary>
+                  <span className="collection-project-editor__thumb">
+                    {cover ? <img src={cover} alt="" /> : String(index + 1).padStart(2, "0")}
+                  </span>
+                  <span>
+                    <strong>{project.title || "Untitled project"}</strong>
+                    <small>{project.images.length} ảnh · /{page.slug}/{project.slug}</small>
+                  </span>
+                </summary>
+
+                <div className="collection-project-editor__body">
+                  <div className="project-editor-toolbar">
+                    <a href={`/${page.slug}/${project.slug}`} target="_blank">Xem project ↗</a>
+                    <button type="button" onClick={() => duplicateProject(index)}>Nhân bản</button>
+                    <button
+                      type="button"
+                      disabled={index === 0}
+                      onClick={() => onChange({ ...page, projects: moveItem(projects, index, index - 1) })}
+                    >
+                      ↑ Lên
+                    </button>
+                    <button
+                      type="button"
+                      disabled={index === projects.length - 1}
+                      onClick={() => onChange({ ...page, projects: moveItem(projects, index, index + 1) })}
+                    >
+                      ↓ Xuống
+                    </button>
+                    <button
+                      className="is-danger"
+                      type="button"
+                      onClick={() => {
+                        if (window.confirm(`Xóa project “${project.title}”?`)) {
+                          onChange({ ...page, projects: projects.filter((_, itemIndex) => itemIndex !== index) });
+                        }
+                      }}
+                    >
+                      Xóa
+                    </button>
+                  </div>
+
+                  <div className="field-grid field-grid--two">
+                    <Field label="Tên project">
+                      <input
+                        value={project.title}
+                        onChange={(event) => patchProject(index, { ...project, title: event.target.value })}
+                      />
+                    </Field>
+                    <Field label="Đường dẫn project" hint={`Hiển thị sau /${page.slug}/`}>
+                      <div className="slug-input">
+                        <span>/</span>
+                        <input
+                          value={project.slug}
+                          onChange={(event) => patchProject(index, { ...project, slug: slugify(event.target.value) })}
+                        />
+                      </div>
+                    </Field>
+                  </div>
+
+                  <div className="field-grid field-grid--two">
+                    <Field label="Mô tả ngắn trên thẻ project">
+                      <input
+                        value={project.subtitle ?? ""}
+                        onChange={(event) => patchProject(index, { ...project, subtitle: event.target.value })}
+                      />
+                    </Field>
+                    <Field label="Năm / nhãn nhỏ">
+                      <input
+                        value={project.year ?? ""}
+                        onChange={(event) => patchProject(index, { ...project, year: event.target.value })}
+                      />
+                    </Field>
+                  </div>
+
+                  <Field label="Giới thiệu project" hint="Có thể viết nhiều dòng về brief, vai trò và kết quả.">
+                    <textarea
+                      rows={5}
+                      value={project.description ?? ""}
+                      onChange={(event) => patchProject(index, { ...project, description: event.target.value })}
+                    />
+                  </Field>
+
+                  <section className="project-media-section">
+                    <header>
+                      <div>
+                        <strong>Ảnh bìa</strong>
+                        <span>Hiển thị ở trang danh sách project</span>
+                      </div>
+                      <label className="studio-button studio-button--ghost">
+                        {uploading ? "Đang tải…" : "Chọn ảnh bìa"}
+                        <input
+                          type="file"
+                          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                          disabled={uploading}
+                          onChange={async (event) => {
+                            const file = event.target.files?.[0];
+                            if (!file) return;
+                            try {
+                              await uploadCover(index, file);
+                            } catch {
+                              // The parent displays upload errors.
+                            } finally {
+                              event.target.value = "";
+                            }
+                          }}
+                        />
+                      </label>
+                    </header>
+                    <div className="field-grid field-grid--two">
+                      <Field label="Đường dẫn ảnh bìa">
+                        <input
+                          value={project.coverImage ?? ""}
+                          onChange={(event) => patchProject(index, { ...project, coverImage: event.target.value })}
+                        />
+                      </Field>
+                      <Field label="Vị trí ảnh bìa" hint="Ví dụ: center, center 70%, left top">
+                        <input
+                          value={project.coverPosition}
+                          onChange={(event) => patchProject(index, { ...project, coverPosition: event.target.value })}
+                        />
+                      </Field>
+                    </div>
+                  </section>
+
+                  <section className="project-media-section">
+                    <header>
+                      <div>
+                        <strong>Gallery ảnh ({project.images.length})</strong>
+                        <span>Chọn nhiều ảnh cùng lúc, sau đó sắp xếp theo ý bạn</span>
+                      </div>
+                      <label className="studio-button studio-button--primary">
+                        {uploading ? "Đang tải…" : "+ Thêm ảnh"}
+                        <input
+                          type="file"
+                          multiple
+                          accept="image/jpeg,image/png,image/webp,image/avif,image/gif"
+                          disabled={uploading}
+                          onChange={async (event) => {
+                            const files = event.target.files;
+                            if (!files?.length) return;
+                            try {
+                              await uploadGallery(index, files);
+                            } catch {
+                              // The parent displays upload errors.
+                            } finally {
+                              event.target.value = "";
+                            }
+                          }}
+                        />
+                      </label>
+                    </header>
+
+                    {project.images.length ? (
+                      <div className="gallery-editor-list">
+                        {project.images.map((image, imageIndex) => (
+                          <div className="gallery-editor-row" key={`${image.url}-${imageIndex}`}>
+                            <img src={image.url} alt="" />
+                            <div className="gallery-editor-fields">
+                              <Field label="Mô tả ảnh (alt text)">
+                                <input
+                                  value={image.alt}
+                                  onChange={(event) => {
+                                    const images = project.images.map((item, itemIndex) =>
+                                      itemIndex === imageIndex ? { ...item, alt: event.target.value } : item,
+                                    );
+                                    patchProject(index, { ...project, images });
+                                  }}
+                                />
+                              </Field>
+                              <Field label="Chú thích (không bắt buộc)">
+                                <input
+                                  value={image.caption ?? ""}
+                                  onChange={(event) => {
+                                    const images = project.images.map((item, itemIndex) =>
+                                      itemIndex === imageIndex ? { ...item, caption: event.target.value } : item,
+                                    );
+                                    patchProject(index, { ...project, images });
+                                  }}
+                                />
+                              </Field>
+                            </div>
+                            <div className="gallery-editor-actions">
+                              <button type="button" onClick={() => patchProject(index, { ...project, coverImage: image.url })}>
+                                Làm ảnh bìa
+                              </button>
+                              <button
+                                type="button"
+                                disabled={imageIndex === 0}
+                                onClick={() => patchProject(index, { ...project, images: moveItem(project.images, imageIndex, imageIndex - 1) })}
+                              >
+                                ↑
+                              </button>
+                              <button
+                                type="button"
+                                disabled={imageIndex === project.images.length - 1}
+                                onClick={() => patchProject(index, { ...project, images: moveItem(project.images, imageIndex, imageIndex + 1) })}
+                              >
+                                ↓
+                              </button>
+                              <button
+                                className="is-danger"
+                                type="button"
+                                onClick={() => patchProject(index, { ...project, images: project.images.filter((_, itemIndex) => itemIndex !== imageIndex) })}
+                              >
+                                Xóa
+                              </button>
+                            </div>
+                          </div>
+                        ))}
+                      </div>
+                    ) : (
+                      <div className="gallery-editor-empty">Chưa có ảnh trong gallery.</div>
+                    )}
+                  </section>
+                </div>
+              </details>
+            );
+          })}
+        </div>
+      ) : (
+        <div className="gallery-editor-empty">Nhóm này chưa có project. Bấm “Thêm project” để bắt đầu.</div>
+      )}
+    </EditorCard>
   );
 }
 
 function ButtonEditor({
   buttons,
   onChange,
+  linkOptions,
 }: {
   buttons: NavigationButton[];
   onChange: (buttons: NavigationButton[]) => void;
+  linkOptions?: { label: string; href: string }[];
 }) {
   function patch(index: number, button: NavigationButton) {
     onChange(buttons.map((item, itemIndex) => (itemIndex === index ? button : item)));
@@ -538,6 +857,23 @@ function ButtonEditor({
               <small>{button.href}</small>
             </summary>
             <div className="button-editor__body">
+              {linkOptions?.length ? (
+                <Field label="Chọn nhanh trang nhóm">
+                  <select
+                    value={linkOptions.some((option) => option.href === button.href) ? button.href : ""}
+                    onChange={(event) => {
+                      if (event.target.value) {
+                        patch(index, { ...button, href: event.target.value });
+                      }
+                    }}
+                  >
+                    <option value="">Link tùy chỉnh</option>
+                    {linkOptions.map((option) => (
+                      <option value={option.href} key={option.href}>{option.label}</option>
+                    ))}
+                  </select>
+                </Field>
+              ) : null}
               <div className="field-grid field-grid--two">
                 <Field label="Chữ trên nút">
                   <input
@@ -817,7 +1153,21 @@ function createPage(number: number): PortfolioPage {
         },
       },
     ],
+    projects: [],
     showSocials: true,
+  };
+}
+
+function createPortfolioProject(number: number): PortfolioProject {
+  return {
+    slug: `new-project-${number}`,
+    title: `New project ${number}`,
+    subtitle: "Add a short project description",
+    year: "Selected work",
+    description: "Write about the brief, your role, process and outcome.",
+    coverImage: "",
+    coverPosition: "center",
+    images: [],
   };
 }
 
@@ -840,6 +1190,17 @@ function uniqueSlug(base: string, pages: PortfolioPage[]) {
   let candidate = slugify(base) || "project";
   let suffix = 2;
   const used = new Set(pages.map((page) => page.slug));
+  while (used.has(candidate)) {
+    candidate = `${slugify(base)}-${suffix}`;
+    suffix += 1;
+  }
+  return candidate;
+}
+
+function uniqueProjectSlug(base: string, projects: PortfolioProject[]) {
+  let candidate = slugify(base) || "project";
+  let suffix = 2;
+  const used = new Set(projects.map((project) => project.slug));
   while (used.has(candidate)) {
     candidate = `${slugify(base)}-${suffix}`;
     suffix += 1;

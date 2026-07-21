@@ -26,6 +26,23 @@ export type SocialLink = {
   href: string;
 };
 
+export type ProjectImage = {
+  url: string;
+  alt: string;
+  caption?: string;
+};
+
+export type PortfolioProject = {
+  slug: string;
+  title: string;
+  subtitle?: string;
+  year?: string;
+  description?: string;
+  coverImage?: string;
+  coverPosition: string;
+  images: ProjectImage[];
+};
+
 export type PortfolioPage = {
   slug: string;
   pageLabel: string;
@@ -43,6 +60,7 @@ export type PortfolioPage = {
     credit?: string;
   };
   buttons: NavigationButton[];
+  projects: PortfolioProject[];
   showSocials: boolean;
 };
 
@@ -128,6 +146,7 @@ export const siteConfig: SiteConfig = {
         style: { ...pill },
       },
     ],
+    projects: [],
     showSocials: true,
   },
 
@@ -165,6 +184,35 @@ export const siteConfig: SiteConfig = {
           },
         },
       ],
+      projects: [
+        {
+          slug: "lyall-bay-lookout",
+          title: "Lyall Bay Lookout",
+          subtitle: "Coastal public-space and lookout proposal",
+          year: "Selected project",
+          description:
+            "Replace this text with the project brief, your role, design process and outcome.",
+          coverImage: "/backgrounds/home.jpg",
+          coverPosition: "center 72%",
+          images: [
+            {
+              url: "/backgrounds/home.jpg",
+              alt: "Lyall Bay Lookout project cover",
+              caption: "Replace this image in Portfolio Studio.",
+            },
+          ],
+        },
+        {
+          slug: "new-landscape-project",
+          title: "New landscape project",
+          subtitle: "Add your next planning or landscape project",
+          year: "Template",
+          description: "Use Portfolio Studio to rename this project and upload your work.",
+          coverImage: "/backgrounds/home.jpg",
+          coverPosition: "center 58%",
+          images: [],
+        },
+      ],
       showSocials: true,
     },
     {
@@ -199,6 +247,18 @@ export const siteConfig: SiteConfig = {
           },
         },
       ],
+      projects: [
+        {
+          slug: "new-spatial-project",
+          title: "New spatial project",
+          subtitle: "Interior, installation or spatial narrative",
+          year: "Template",
+          description: "Add the project story, your contribution and a full image gallery.",
+          coverImage: "/backgrounds/home.jpg",
+          coverPosition: "center 66%",
+          images: [],
+        },
+      ],
       showSocials: true,
     },
     {
@@ -231,6 +291,18 @@ export const siteConfig: SiteConfig = {
             hoverColor: "#172126",
             hoverBackground: "#f7f5ee",
           },
+        },
+      ],
+      projects: [
+        {
+          slug: "new-photography-series",
+          title: "New photography series",
+          subtitle: "Landscapes, built form and overlooked details",
+          year: "Template",
+          description: "Upload a cover and arrange the photographs in the order you want.",
+          coverImage: "/backgrounds/home.jpg",
+          coverPosition: "center 51%",
+          images: [],
         },
       ],
       showSocials: true,

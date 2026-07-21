@@ -1,6 +1,11 @@
 import { cache } from "react";
 import { env } from "cloudflare:workers";
-import { siteConfig, type PortfolioPage, type SiteConfig } from "../app/site-config";
+import {
+  siteConfig,
+  type PortfolioPage,
+  type PortfolioProject,
+  type SiteConfig,
+} from "../app/site-config";
 
 const CREATE_CMS_STATE = `
   CREATE TABLE IF NOT EXISTS cms_state (
@@ -208,6 +213,25 @@ function validatePage(input: unknown, fallbackSlug: string): PortfolioPage {
     throw new CmsValidationError("Mỗi trang cần ít nhất một dòng tiêu đề và mô tả.");
   }
 
+  const fallbackProjects =
+    siteConfig.pages.find((page) => page.slug === slug)?.projects ?? [];
+  const rawProjects = input.projects === undefined ? fallbackProjects : input.projects;
+  if (!Array.isArray(rawProjects) || rawProjects.length > 80) {
+    throw new CmsValidationError("Danh sách project trong nhóm không hợp lệ.");
+  }
+  const projects = rawProjects.map((project, index) =>
+    validateProject(project, index),
+  );
+  const projectSlugs = new Set<string>();
+  for (const project of projects) {
+    if (projectSlugs.has(project.slug)) {
+      throw new CmsValidationError(
+        `Project “${project.slug}” đang bị trùng trong nhóm ${slug}.`,
+      );
+    }
+    projectSlugs.add(project.slug);
+  }
+
   return {
     slug,
     pageLabel: requiredString(input.pageLabel, "Nhãn trang", 120),
@@ -229,7 +253,54 @@ function validatePage(input: unknown, fallbackSlug: string): PortfolioPage {
       credit: optionalString(input.background.credit)?.slice(0, 240),
     },
     buttons: input.buttons.map((button, index) => validateButton(button, index)),
+    projects,
     showSocials: input.showSocials !== false,
+  };
+}
+
+function validateProject(input: unknown, index: number): PortfolioProject {
+  if (!isRecord(input)) {
+    throw new CmsValidationError(`Project ${index + 1} không hợp lệ.`);
+  }
+
+  const title = requiredString(input.title, "Tên project", 180);
+  const rawSlug = optionalString(input.slug) || title;
+  const slug = rawSlug
+    .toLowerCase()
+    .replace(/[^a-z0-9-]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 90);
+  if (!slug) {
+    throw new CmsValidationError(`Đường dẫn của project ${index + 1} không hợp lệ.`);
+  }
+
+  if (!Array.isArray(input.images) || input.images.length > 120) {
+    throw new CmsValidationError(`Gallery của project “${title}” không hợp lệ.`);
+  }
+
+  const images = input.images.map((image, imageIndex) => {
+    if (!isRecord(image)) {
+      throw new CmsValidationError(
+        `Ảnh ${imageIndex + 1} trong project “${title}” không hợp lệ.`,
+      );
+    }
+    return {
+      url: safeMediaHref(image.url),
+      alt: requiredString(image.alt, "Mô tả ảnh", 240),
+      caption: optionalString(image.caption)?.slice(0, 500),
+    };
+  });
+
+  const coverImage = optionalString(input.coverImage);
+  return {
+    slug,
+    title,
+    subtitle: optionalString(input.subtitle)?.slice(0, 280),
+    year: optionalString(input.year)?.slice(0, 80),
+    description: optionalString(input.description)?.slice(0, 5000),
+    coverImage: coverImage ? safeMediaHref(coverImage) : undefined,
+    coverPosition: safeCssValue(input.coverPosition, "center", 100),
+    images,
   };
 }
 
@@ -270,6 +341,14 @@ function safeHref(value: unknown) {
     return href;
   }
   throw new CmsValidationError(`Đường dẫn “${href}” không được hỗ trợ.`);
+}
+
+function safeMediaHref(value: unknown) {
+  const href = safeHref(value);
+  if (/["'<>\r\n]/.test(href)) {
+    throw new CmsValidationError("Đường dẫn ảnh không hợp lệ.");
+  }
+  return href;
 }
 
 function safeCssValue(value: unknown, fallback: string, limit: number) {
