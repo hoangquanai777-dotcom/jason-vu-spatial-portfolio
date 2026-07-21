@@ -84,10 +84,18 @@ export function StudioApp({
 
   async function uploadImage(file: File) {
     setUploading(true);
-    setNotice({ tone: "info", message: `Đang tải ${file.name}…` });
+    setNotice({ tone: "info", message: `Đang tối ưu ${file.name}…` });
     try {
+      const preparedFile = await prepareImageForUpload(file);
+      const wasOptimized = preparedFile.size < file.size;
+      setNotice({
+        tone: "info",
+        message: `Đang tải ${file.name} · ${formatFileSize(preparedFile.size)}${
+          wasOptimized ? " sau khi tối ưu" : ""
+        }…`,
+      });
       const body = new FormData();
-      body.append("file", file);
+      body.append("file", preparedFile);
       const response = await fetch("/api/cms/upload", { method: "POST", body });
       const data = (await response.json()) as { url?: string; error?: string };
       if (!response.ok || !data.url) {
@@ -431,7 +439,7 @@ function PageEditor({
         <div className="upload-box">
           <div>
             <strong>{uploading ? "Đang tải ảnh…" : "Upload ảnh mới"}</strong>
-            <span>JPG, PNG, WebP, AVIF hoặc GIF · tối đa 12 MB</span>
+            <span>JPG, PNG, WebP, AVIF hoặc GIF · ảnh lớn sẽ tự được tối ưu</span>
           </div>
           <label className="studio-button studio-button--ghost">
             Chọn ảnh
@@ -1210,4 +1218,80 @@ function uniqueProjectSlug(base: string, projects: PortfolioProject[]) {
 
 function textToLines(value: string) {
   return value.split("\n").map((line) => line.trim()).filter(Boolean);
+}
+
+const UPLOAD_TARGET_BYTES = 760_000;
+
+async function prepareImageForUpload(file: File): Promise<File> {
+  if (file.size <= UPLOAD_TARGET_BYTES) return file;
+  if (file.type === "image/gif") {
+    throw new Error("GIF này quá lớn. Hãy đổi sang JPG hoặc WebP trước khi upload.");
+  }
+
+  let bitmap: ImageBitmap;
+  try {
+    bitmap = await createImageBitmap(file);
+  } catch {
+    throw new Error("Trình duyệt không thể tối ưu ảnh này. Hãy lưu ảnh thành JPG hoặc WebP rồi thử lại.");
+  }
+
+  try {
+    const longestSide = Math.max(bitmap.width, bitmap.height);
+    let scale = Math.min(1, 2560 / longestSide);
+    let quality = 0.88;
+    let bestBlob: Blob | null = null;
+
+    for (let attempt = 0; attempt < 9; attempt += 1) {
+      const width = Math.max(1, Math.round(bitmap.width * scale));
+      const height = Math.max(1, Math.round(bitmap.height * scale));
+      const canvas = document.createElement("canvas");
+      canvas.width = width;
+      canvas.height = height;
+      const context = canvas.getContext("2d", { alpha: true });
+      if (!context) throw new Error("Không thể xử lý ảnh trên trình duyệt này.");
+      context.imageSmoothingEnabled = true;
+      context.imageSmoothingQuality = "high";
+      context.drawImage(bitmap, 0, 0, width, height);
+
+      const blob = await canvasToBlob(canvas, "image/webp", quality);
+      if (!bestBlob || blob.size < bestBlob.size) bestBlob = blob;
+      if (blob.size <= UPLOAD_TARGET_BYTES) {
+        const baseName = file.name.replace(/\.[^.]+$/, "") || "portfolio-image";
+        return new File([blob], `${baseName}.webp`, {
+          type: "image/webp",
+          lastModified: Date.now(),
+        });
+      }
+
+      if (quality > 0.62) {
+        quality -= 0.08;
+      } else {
+        scale *= 0.82;
+        quality = 0.76;
+      }
+    }
+
+    throw new Error(
+      bestBlob
+        ? `Ảnh vẫn còn ${formatFileSize(bestBlob.size)} sau khi tối ưu. Hãy thử ảnh JPG hoặc WebP nhỏ hơn.`
+        : "Ảnh vẫn quá lớn sau khi tối ưu.",
+    );
+  } finally {
+    bitmap.close();
+  }
+}
+
+function canvasToBlob(canvas: HTMLCanvasElement, type: string, quality: number) {
+  return new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (blob) resolve(blob);
+      else reject(new Error("Không thể tạo ảnh tối ưu."));
+    }, type, quality);
+  });
+}
+
+function formatFileSize(bytes: number) {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }

@@ -7,7 +7,7 @@ import {
 
 export const dynamic = "force-dynamic";
 
-const MAX_FILE_SIZE = 12 * 1024 * 1024;
+const MAX_FILE_SIZE = 850_000;
 const EXTENSIONS: Record<string, string> = {
   "image/jpeg": "jpg",
   "image/png": "png",
@@ -35,7 +35,10 @@ export async function POST(request: Request) {
       );
     }
     if (file.size > MAX_FILE_SIZE) {
-      return Response.json({ error: "Ảnh phải nhỏ hơn 12 MB." }, { status: 400 });
+      return Response.json(
+        { error: "Ảnh sau khi tối ưu vẫn quá lớn. Hãy thử ảnh JPG hoặc WebP." },
+        { status: 400 },
+      );
     }
 
     const extension = EXTENSIONS[file.type];
