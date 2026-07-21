@@ -1,6 +1,8 @@
 import type { Metadata } from "next";
 import { PortfolioHero } from "./components/PortfolioHero";
-import { homePage } from "./site-config";
+import { getSiteContent } from "../lib/cms-storage";
+
+export const dynamic = "force-dynamic";
 
 export const metadata: Metadata = {
   title: "Jason Vu — Spatial Designer & Photographer",
@@ -8,6 +10,7 @@ export const metadata: Metadata = {
     "Portfolio of spatial design, landscape planning and photography by Jason Vu.",
 };
 
-export default function Home() {
-  return <PortfolioHero page={homePage} />;
+export default async function Home() {
+  const site = await getSiteContent();
+  return <PortfolioHero page={site.home} site={site} />;
 }

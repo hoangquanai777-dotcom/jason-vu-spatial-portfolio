@@ -3,6 +3,22 @@
 This is a free, responsive portfolio template with a full-screen photographic
 hero, project/job pages, configurable navigation buttons and social links.
 
+## Visual editor
+
+Open `/studio` on the deployed site and sign in with ChatGPT. Portfolio Studio
+lets the owner:
+
+- edit the homepage name, subtitle, colors and positioning;
+- upload a new background for each page;
+- add, duplicate, reorder or delete projects;
+- configure button text, destinations, dimensions and colors;
+- edit LinkedIn, Instagram, email and other social links;
+- preview changes and publish them immediately with **Save changes**.
+
+Content is stored in D1 and uploaded media is stored in R2, so edits persist
+across browsers and devices. The first authenticated visitor to `/studio` on
+the owner-only deployment becomes the CMS administrator.
+
 ## The one file to edit
 
 Open `app/site-config.ts`. All visible content is collected there:

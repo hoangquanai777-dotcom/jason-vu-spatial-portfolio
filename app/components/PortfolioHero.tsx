@@ -1,6 +1,5 @@
 import type { CSSProperties } from "react";
-import type { NavigationButton, PortfolioPage } from "../site-config";
-import { siteConfig } from "../site-config";
+import type { NavigationButton, PortfolioPage, SiteConfig } from "../site-config";
 
 type CSSVariables = CSSProperties & Record<`--${string}`, string>;
 
@@ -22,7 +21,7 @@ function linkTarget(href: string) {
   return href.startsWith("http") ? { target: "_blank", rel: "noreferrer" } : {};
 }
 
-export function PortfolioHero({ page }: { page: PortfolioPage }) {
+export function PortfolioHero({ page, site }: { page: PortfolioPage; site: SiteConfig }) {
   const pageVariables: CSSVariables = {
     "--page-text": page.textColor,
     "--page-fallback": page.background.fallback,
@@ -48,7 +47,7 @@ export function PortfolioHero({ page }: { page: PortfolioPage }) {
       <div className="portfolio-page__grain" aria-hidden="true" />
 
       <a className="site-mark" href="/" aria-label="Go to portfolio home">
-        {siteConfig.mark}
+        {site.mark}
       </a>
       <p className="page-index">{page.pageLabel}</p>
 
@@ -94,8 +93,8 @@ export function PortfolioHero({ page }: { page: PortfolioPage }) {
 
       {page.showSocials ? (
         <nav className="social-nav" aria-label="Social links">
-          <span className="social-nav__label">{siteConfig.socialLabel}</span>
-          {siteConfig.socials.map((social) => (
+          <span className="social-nav__label">{site.socialLabel}</span>
+          {site.socials.map((social) => (
             <a
               className="social-link"
               href={social.href}

@@ -1,7 +1,10 @@
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { PortfolioHero } from "../components/PortfolioHero";
-import { getPage, siteConfig } from "../site-config";
+import { siteConfig } from "../site-config";
+import { getSiteContent } from "../../lib/cms-storage";
+
+export const dynamic = "force-dynamic";
 
 type PageProps = {
   params: Promise<{ slug: string }>;
@@ -13,7 +16,8 @@ export function generateStaticParams() {
 
 export async function generateMetadata({ params }: PageProps): Promise<Metadata> {
   const { slug } = await params;
-  const page = getPage(slug);
+  const site = await getSiteContent();
+  const page = site.pages.find((item) => item.slug === slug);
 
   if (!page) {
     return {};
@@ -27,11 +31,12 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
 
 export default async function ProjectPage({ params }: PageProps) {
   const { slug } = await params;
-  const page = getPage(slug);
+  const site = await getSiteContent();
+  const page = site.pages.find((item) => item.slug === slug);
 
   if (!page) {
     notFound();
   }
 
-  return <PortfolioHero page={page} />;
+  return <PortfolioHero page={page} site={site} />;
 }

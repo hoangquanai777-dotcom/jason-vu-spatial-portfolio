@@ -40,6 +40,16 @@ export default defineConfig(async () => {
   process.env.WRANGLER_LOG_PATH ??= ".wrangler/logs";
   process.env.MINIFLARE_REGISTRY_PATH ??= ".wrangler/registry";
 
+  // Read-only execution environments may block Wrangler's native helper.
+  // This branch keeps source validation available there; production builds
+  // continue to use the full Cloudflare plugin below.
+  if (process.env.CODEX_SOURCE_VALIDATION === "1") {
+    return {
+      plugins: [vinext(), sites()],
+      build: { rolldownOptions: { external: ["cloudflare:workers"] } },
+    };
+  }
+
   // Wrangler snapshots its log path while the Cloudflare plugin is imported.
   const { cloudflare } = await import("@cloudflare/vite-plugin");
 
