@@ -607,26 +607,43 @@ function CollectionProjectsEditor({
                     <strong>{project.title || "Untitled project"}</strong>
                     <small>{project.images.length} ảnh · /{page.slug}/{project.slug}</small>
                   </span>
-                </summary>
-
-                <div className="collection-project-editor__body">
-                  <div className="project-editor-toolbar">
-                    <a href={`/${page.slug}/${project.slug}`} target="_blank">Xem project ↗</a>
-                    <button type="button" onClick={() => duplicateProject(index)}>Nhân bản</button>
+                  <span
+                    className="collection-project-editor__order"
+                    onClick={(event) => event.stopPropagation()}
+                  >
                     <button
                       type="button"
                       disabled={index === 0}
-                      onClick={() => onChange({ ...page, projects: moveItem(projects, index, index - 1) })}
+                      aria-label={`Đưa ${project.title || "project"} lên`}
+                      onClick={() =>
+                        onChange({
+                          ...page,
+                          projects: moveItem(projects, index, index - 1),
+                        })
+                      }
                     >
                       ↑ Lên
                     </button>
                     <button
                       type="button"
                       disabled={index === projects.length - 1}
-                      onClick={() => onChange({ ...page, projects: moveItem(projects, index, index + 1) })}
+                      aria-label={`Đưa ${project.title || "project"} xuống`}
+                      onClick={() =>
+                        onChange({
+                          ...page,
+                          projects: moveItem(projects, index, index + 1),
+                        })
+                      }
                     >
                       ↓ Xuống
                     </button>
+                  </span>
+                </summary>
+
+                <div className="collection-project-editor__body">
+                  <div className="project-editor-toolbar">
+                    <a href={`/${page.slug}/${project.slug}`} target="_blank">Xem project ↗</a>
+                    <button type="button" onClick={() => duplicateProject(index)}>Nhân bản</button>
                     <button
                       className="is-danger"
                       type="button"
