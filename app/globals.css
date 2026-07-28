@@ -460,6 +460,7 @@ a {
   align-self: flex-start;
   object-fit: contain;
   filter: invert(1) hue-rotate(180deg);
+  mix-blend-mode: screen;
 }
 
 .collection-page {
