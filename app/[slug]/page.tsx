@@ -38,5 +38,18 @@ export default async function ProjectPage({ params }: PageProps) {
     notFound();
   }
 
+  if (page.slug === "resume") {
+    const image = page.background.image;
+    if (!image) {
+      notFound();
+    }
+
+    return (
+      <main className="resume-image-page">
+        <img src={image} alt={page.titleLines.join(" ") || "Jason Vu résumé"} />
+      </main>
+    );
+  }
+
   return <PortfolioCollection page={page} site={site} />;
 }
