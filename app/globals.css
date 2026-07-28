@@ -450,7 +450,7 @@ a {
   width: 100%;
   min-height: 100vh;
   margin: 0;
-  background: #ffffff;
+  background: #050505;
 }
 
 .resume-image-page img {
@@ -459,6 +459,7 @@ a {
   height: auto;
   align-self: flex-start;
   object-fit: contain;
+  filter: invert(1) hue-rotate(180deg);
 }
 
 .collection-page {
